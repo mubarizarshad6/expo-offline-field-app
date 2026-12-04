@@ -48,7 +48,11 @@ Deno.test('cancelling keeps access until expiry; expiration removes it', () => {
 
 Deno.test('ignores other entitlements, unknown types and non-UUID users, but acknowledges them', async () => {
   const { send, applied } = setup();
-  for (const e of [event('RENEWAL', { entitlement_ids: ['team'] }), event('TEST'), event('RENEWAL', { app_user_id: '$RCAnonymousID:abc' })]) {
+  for (const e of [
+    event('RENEWAL', { entitlement_ids: ['team'] }),
+    event('TEST'),
+    event('RENEWAL', { app_user_id: '$RCAnonymousID:abc' }),
+  ]) {
     const res = await send(e);
     assertEquals(res.status, 200);
     assertEquals((await res.json()).ignored, true);

@@ -86,9 +86,7 @@ async function uploadPhoto(db: Db, userId: string, jobId: string, orgId: string)
   const photoId = uuid();
   const path = `${orgId}/${jobId}/${photoId}.jpg`;
   await as(db, userId, () => db.query(`insert into storage.objects (bucket_id, name) values ('job-photos', $1)`, [path]));
-  await as(db, userId, () =>
-    db.query(`select public.register_job_photo($1, $2, now(), 1200, 900)`, [photoId, jobId]),
-  );
+  await as(db, userId, () => db.query(`select public.register_job_photo($1, $2, now(), 1200, 900)`, [photoId, jobId]));
   return photoId;
 }
 
@@ -128,7 +126,11 @@ describe('row level security', () => {
     expect(await count(ADMIN_A)).toBe(2);
     expect(await count(TECH_B)).toBe(1);
 
-    const listed = await as(db, TECH_A, async () => (await db.query<{ j: unknown[] }>(`select public.list_my_jobs($1) as j`, [DAY])).rows[0]!.j);
+    const listed = await as(
+      db,
+      TECH_A,
+      async () => (await db.query<{ j: unknown[] }>(`select public.list_my_jobs($1) as j`, [DAY])).rows[0]!.j,
+    );
     expect(listed).toHaveLength(1);
     expect(listed[0]).toMatchObject({ status: 'scheduled', version: 1, windowStart: '09:00', day: DAY });
   });
@@ -139,8 +141,11 @@ describe('row level security', () => {
       const { affectedRows } = await db.query(`update public.jobs set status = 'completed' where id = $1`, [job]);
       expect(affectedRows).toBe(0);
       await expect(
-        db.query(`insert into public.job_events (id, job_id, org_id, actor_id, type, to_status, occurred_at)
-                  values ($1, $2, $3, $4, 'status', 'arrived', now())`, [uuid(), job, ORG_A, TECH_A]),
+        db.query(
+          `insert into public.job_events (id, job_id, org_id, actor_id, type, to_status, occurred_at)
+                  values ($1, $2, $3, $4, 'status', 'arrived', now())`,
+          [uuid(), job, ORG_A, TECH_A],
+        ),
       ).rejects.toThrow(/permission denied/);
     });
   });
@@ -163,7 +168,9 @@ describe('row level security', () => {
   });
 
   it('users read only their own plan and cannot grant themselves Pro', async () => {
-    await asService(db, () => db.query(`insert into public.entitlements (user_id, plan) values ($1, 'pro'), ($2, 'free')`, [TECH_A, TECH_B]));
+    await asService(db, () =>
+      db.query(`insert into public.entitlements (user_id, plan) values ($1, 'pro'), ($2, 'free')`, [TECH_A, TECH_B]),
+    );
     await as(db, TECH_A, async () => {
       expect((await db.query(`select * from public.entitlements`)).rows).toHaveLength(1);
       expect((await db.query<{ p: boolean }>(`select public.is_pro() as p`)).rows[0]!.p).toBe(true);
@@ -180,7 +187,8 @@ describe('storage paths', () => {
     const mine = await seedJob(db, ORG_A, TECH_A);
     const theirs = await seedJob(db, ORG_A, TECH_A2);
     const id = '0f0f0f0f-0000-4000-8000-000000000001';
-    const insert = (path: string) => as(db, TECH_A, () => db.query(`insert into storage.objects (bucket_id, name) values ('job-photos', $1)`, [path]));
+    const insert = (path: string) =>
+      as(db, TECH_A, () => db.query(`insert into storage.objects (bucket_id, name) values ('job-photos', $1)`, [path]));
 
     await insert(`${ORG_A}/${mine}/${id}.jpg`);
     await expect(insert(`${ORG_A}/${theirs}/${id}.jpg`)).rejects.toThrow(/row-level security/);
@@ -255,7 +263,9 @@ describe('apply_job_mutation', () => {
     await expect(apply(db, TECH_A, job, 'complete', { ...completion([photo]), answers: answersFor('install').slice(1) })).rejects.toThrow(
       'Checklist is incomplete',
     );
-    await expect(apply(db, TECH_A, job, 'complete', { ...completion([photo]), signaturePath: '' })).rejects.toThrow('A signature is required');
+    await expect(apply(db, TECH_A, job, 'complete', { ...completion([photo]), signaturePath: '' })).rejects.toThrow(
+      'A signature is required',
+    );
 
     const done = await apply(db, TECH_A, job, 'complete', completion([photo]));
     expect(done).toMatchObject({ result: 'applied', job: { status: 'completed', completedAt: expect.any(String) } });
@@ -286,7 +296,8 @@ describe('apply_job_mutation', () => {
 describe('report quota', () => {
   it('counts atomically up to the daily limit and refunds', async () => {
     await db.query(`update public.app_settings set value = '2' where key = 'daily_report_limit'`);
-    const consume = () => asService(db, async () => (await db.query<{ ok: boolean }>(`select public.consume_report_quota($1) as ok`, [TECH_A])).rows[0]!.ok);
+    const consume = () =>
+      asService(db, async () => (await db.query<{ ok: boolean }>(`select public.consume_report_quota($1) as ok`, [TECH_A])).rows[0]!.ok);
 
     expect([await consume(), await consume(), await consume()]).toEqual([true, true, false]);
     await asService(db, () => db.query(`select public.refund_report_quota($1)`, [TECH_A]));
@@ -297,8 +308,11 @@ describe('report quota', () => {
 describe('entitlement events', () => {
   it('apply only when newer than the last one seen, and only for the service role', async () => {
     const event = (plan: string, at: string) =>
-      asService(db, async () =>
-        (await db.query<{ ok: boolean }>(`select public.apply_entitlement_event($1, $2, null, $3) as ok`, [TECH_A, plan, at])).rows[0]!.ok,
+      asService(
+        db,
+        async () =>
+          (await db.query<{ ok: boolean }>(`select public.apply_entitlement_event($1, $2, null, $3) as ok`, [TECH_A, plan, at])).rows[0]!
+            .ok,
       );
 
     expect(await event('pro', '2026-12-04T10:00:00Z')).toBe(true);
@@ -307,9 +321,9 @@ describe('entitlement events', () => {
     expect(await event('pro', '2026-12-04T10:00:00Z')).toBe(false);
     expect((await db.query(`select plan from public.entitlements`)).rows).toEqual([{ plan: 'pro' }]);
 
-    await expect(
-      as(db, TECH_A, () => db.query(`select public.apply_entitlement_event($1, 'pro', null, now())`, [TECH_A])),
-    ).rejects.toThrow(/permission denied/);
+    await expect(as(db, TECH_A, () => db.query(`select public.apply_entitlement_event($1, 'pro', null, now())`, [TECH_A]))).rejects.toThrow(
+      /permission denied/,
+    );
   });
 });
 
@@ -317,7 +331,11 @@ describe('seed.sql', () => {
   it('creates a sample day the technician can read and work through', async () => {
     await db.exec(read('../seed.sql'));
     await db.query(`select public.seed_sample_jobs($1, $2)`, [TECH_B, DAY]);
-    const jobs = await as(db, TECH_B, async () => (await db.query<{ j: { id: string }[] }>(`select public.list_my_jobs($1) as j`, [DAY])).rows[0]!.j);
+    const jobs = await as(
+      db,
+      TECH_B,
+      async () => (await db.query<{ j: { id: string }[] }>(`select public.list_my_jobs($1) as j`, [DAY])).rows[0]!.j,
+    );
     expect(jobs).toHaveLength(5);
     expect(await apply(db, TECH_B, jobs[0]!.id, 'status', { to: 'en_route' })).toMatchObject({ result: 'applied' });
     await expect(as(db, TECH_B, () => db.query(`select public.seed_sample_jobs($1)`, [TECH_B]))).rejects.toThrow(/permission denied/);
@@ -337,7 +355,12 @@ describe('drift between the app and the database', () => {
   it('has the same required checklist questions as src/domain/checklist.ts', async () => {
     const { rows } = await db.query<{ kind: string; question_id: string }>(`select kind, question_id from public.checklist_questions`);
     for (const [kind, questions] of Object.entries(CHECKLISTS)) {
-      expect(rows.filter((r) => r.kind === kind).map((r) => r.question_id).sort()).toEqual(questions.map((q) => q.id).sort());
+      expect(
+        rows
+          .filter((r) => r.kind === kind)
+          .map((r) => r.question_id)
+          .sort(),
+      ).toEqual(questions.map((q) => q.id).sort());
     }
   });
 });

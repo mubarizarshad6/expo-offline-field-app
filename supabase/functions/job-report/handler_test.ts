@@ -38,7 +38,14 @@ function fakes(overrides: Partial<ReportDeps> = {}, reply = goodReply) {
     loadJob: (_t, id) =>
       Promise.resolve(
         id === JOB_ID
-          ? { job, event: { type: 'complete', payload: { notes: 'Customer happy', photoIds: ['a', 'b'], signedBy: 'Maya Chen', answers: [] }, occurredAt: '2026-12-04T15:00:00Z' } }
+          ? {
+              job,
+              event: {
+                type: 'complete',
+                payload: { notes: 'Customer happy', photoIds: ['a', 'b'], signedBy: 'Maya Chen', answers: [] },
+                occurredAt: '2026-12-04T15:00:00Z',
+              },
+            }
           : null,
       ),
     isPro: () => Promise.resolve(true),

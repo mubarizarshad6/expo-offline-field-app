@@ -9,7 +9,11 @@ export function createTestDriver(): SqlDriver & { close(): void } {
   const direct: SqlExecutor = {
     exec: async (sql) => void db.exec(sql),
     run: async (sql, params: SqlValue[] = []) => void db.prepare(sql).run(...params),
-    all: async <T>(sql: string, params: SqlValue[] = []) => db.prepare(sql).all(...params).map((r) => ({ ...r })) as T[],
+    all: async <T>(sql: string, params: SqlValue[] = []) =>
+      db
+        .prepare(sql)
+        .all(...params)
+        .map((r) => ({ ...r })) as T[],
     get: async <T>(sql: string, params: SqlValue[] = []) => {
       const row = db.prepare(sql).get(...params);
       return (row ? { ...row } : null) as T | null;

@@ -46,7 +46,12 @@ export function anthropicProvider(apiKey: string, model: string, fetchImpl: Fetc
         .filter((b: { type: string }) => b.type === 'text')
         .map((b: { text: string }) => b.text)
         .join('');
-      return { text, model: body.model ?? model, inputTokens: body.usage?.input_tokens ?? null, outputTokens: body.usage?.output_tokens ?? null };
+      return {
+        text,
+        model: body.model ?? model,
+        inputTokens: body.usage?.input_tokens ?? null,
+        outputTokens: body.usage?.output_tokens ?? null,
+      };
     },
   };
 }

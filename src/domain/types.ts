@@ -9,13 +9,7 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 export const JOB_KINDS = ['drop_off', 'install', 'repair'] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 
-export const FAILURE_REASONS = [
-  'customer_not_home',
-  'site_not_ready',
-  'access_issue',
-  'parts_missing',
-  'unsafe_conditions',
-] as const;
+export const FAILURE_REASONS = ['customer_not_home', 'site_not_ready', 'access_issue', 'parts_missing', 'unsafe_conditions'] as const;
 export type FailureReason = (typeof FAILURE_REASONS)[number];
 
 export interface Job {

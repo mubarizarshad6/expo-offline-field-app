@@ -40,7 +40,10 @@ describe('job state machine', () => {
 
   it('throws a typed error for an invalid move', () => {
     expect(() =>
-      applyMutation({ ...job, status: 'completed' }, { id: 'm', jobId: 'j1', occurredAt: 'x', baseVersion: 1, type: 'status', to: 'arrived' }),
+      applyMutation(
+        { ...job, status: 'completed' },
+        { id: 'm', jobId: 'j1', occurredAt: 'x', baseVersion: 1, type: 'status', to: 'arrived' },
+      ),
     ).toThrow(TransitionError);
   });
 });

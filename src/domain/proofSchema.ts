@@ -7,11 +7,9 @@ import { FAILURE_REASONS, type JobKind } from './types';
 export function completionSchema(kind: JobKind, photoLimit: number) {
   const questions = CHECKLISTS[kind];
   return z.object({
-    answers: z
-      .record(z.string(), z.boolean().nullable())
-      .refine((value) => questions.every((q) => typeof value[q.id] === 'boolean'), {
-        message: 'Answer every checklist question',
-      }),
+    answers: z.record(z.string(), z.boolean().nullable()).refine((value) => questions.every((q) => typeof value[q.id] === 'boolean'), {
+      message: 'Answer every checklist question',
+    }),
     notes: z.string().trim().max(2000, 'Keep notes under 2,000 characters'),
     signedBy: z.string().trim().min(2, 'Enter the name of the person signing').max(80),
     signaturePath: z.string().min(10, 'Ask the customer to sign'),

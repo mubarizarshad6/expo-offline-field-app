@@ -36,7 +36,14 @@ export interface ReportDeps {
   isPro(userId: string): Promise<boolean>;
   consumeQuota(userId: string): Promise<boolean>;
   refundQuota(userId: string): Promise<void>;
-  saveReport(args: { job: ReportJob; report: JobReport; model: string; inputTokens: number | null; outputTokens: number | null; userId: string }): Promise<void>;
+  saveReport(args: {
+    job: ReportJob;
+    report: JobReport;
+    model: string;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    userId: string;
+  }): Promise<void>;
   provider: Provider;
   now(): Date;
   log?(message: string, data?: Record<string, unknown>): void;
@@ -53,7 +60,10 @@ Reply with one JSON object and nothing else:
 /** Removes control characters and caps length, so user text cannot break the prompt structure. */
 export function clean(value: unknown, max: number): string {
   // deno-lint-ignore no-control-regex
-  return String(value ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/<\/?[a-z_]+>/gi, '').slice(0, max);
+  return String(value ?? '')
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '')
+    .replace(/<\/?[a-z_]+>/gi, '')
+    .slice(0, max);
 }
 
 export function buildPrompt(job: ReportJob, event: FinalEvent): string {
@@ -134,7 +144,14 @@ export function createHandler(deps: ReportDeps) {
       const result = await deps.provider.complete({ system: SYSTEM_PROMPT, prompt: buildPrompt(loaded.job, loaded.event), maxTokens: 700 });
       const report = parseReport(result.text, jobId, deps.now().toISOString());
       if (!report) throw new Error('Model reply was not a valid report');
-      await deps.saveReport({ job: loaded.job, report, model: result.model, inputTokens: result.inputTokens, outputTokens: result.outputTokens, userId });
+      await deps.saveReport({
+        job: loaded.job,
+        report,
+        model: result.model,
+        inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens,
+        userId,
+      });
       return json(report);
     } catch (e) {
       // The user did not get a report, so it does not count against their allowance.

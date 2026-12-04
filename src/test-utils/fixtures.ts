@@ -65,7 +65,13 @@ export async function setup(options: { online?: boolean; pro?: boolean } = {}) {
 
   async function change(job: Job, body: MutationBody): Promise<JobMutation> {
     const current = (await store.getJob(job.id)) ?? job;
-    const mutation = { ...body, id: uid('mut'), jobId: job.id, occurredAt: new Date(now).toISOString(), baseVersion: current.version } as JobMutation;
+    const mutation = {
+      ...body,
+      id: uid('mut'),
+      jobId: job.id,
+      occurredAt: new Date(now).toISOString(),
+      baseVersion: current.version,
+    } as JobMutation;
     await store.enqueue(mutation, applyMutation(current, mutation));
     return mutation;
   }

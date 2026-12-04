@@ -5,8 +5,7 @@ import type { SqlDriver, SqlExecutor } from './db/driver';
 export type OutboxState = 'pending' | 'in_flight' | 'failed' | 'conflict';
 
 export type OutboxItem =
-  | OutboxBase & { kind: 'photo'; payload: { photoId: string } }
-  | OutboxBase & { kind: 'mutation'; payload: JobMutation };
+  (OutboxBase & { kind: 'photo'; payload: { photoId: string } }) | (OutboxBase & { kind: 'mutation'; payload: JobMutation });
 
 interface OutboxBase {
   seq: number;
@@ -89,6 +88,11 @@ const MIGRATIONS: Record<number, string> = {
       queued INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX IF NOT EXISTS photos_job ON photos (job_id);
+
+    CREATE TABLE IF NOT EXISTS proofs (
+      job_id TEXT PRIMARY KEY NOT NULL,
+      data TEXT NOT NULL
+    );
 
     CREATE TABLE IF NOT EXISTS reports (
       job_id TEXT PRIMARY KEY NOT NULL,
@@ -264,15 +268,23 @@ export class LocalStore {
         if (!photo) throw new Error(`Photo ${photoId} is not stored on this device`);
         if (photo.queued) continue;
         await tx.run(`UPDATE photos SET queued = 1 WHERE id = ?`, [photoId]);
-        await tx.run(
-          `INSERT INTO outbox (id, kind, job_id, payload, created_at) VALUES (?, 'photo', ?, ?, ?)`,
-          [`photo:${photoId}`, mutation.jobId, JSON.stringify({ photoId }), mutation.occurredAt],
-        );
+        await tx.run(`INSERT INTO outbox (id, kind, job_id, payload, created_at) VALUES (?, 'photo', ?, ?, ?)`, [
+          `photo:${photoId}`,
+          mutation.jobId,
+          JSON.stringify({ photoId }),
+          mutation.occurredAt,
+        ]);
       }
-      await tx.run(
-        `INSERT INTO outbox (id, kind, job_id, payload, created_at) VALUES (?, 'mutation', ?, ?, ?)`,
-        [mutation.id, mutation.jobId, JSON.stringify(mutation), mutation.occurredAt],
-      );
+      await tx.run(`INSERT INTO outbox (id, kind, job_id, payload, created_at) VALUES (?, 'mutation', ?, ?, ?)`, [
+        mutation.id,
+        mutation.jobId,
+        JSON.stringify(mutation),
+        mutation.occurredAt,
+      ]);
+      if (mutation.type !== 'status') {
+        // Kept after the outbox entry is gone, so the job screen can still show the proof.
+        await tx.run(`INSERT OR REPLACE INTO proofs (job_id, data) VALUES (?, ?)`, [mutation.jobId, JSON.stringify(mutation)]);
+      }
       await writeJob(tx, optimisticJob);
     });
   }
@@ -375,6 +387,14 @@ export class LocalStore {
     await this.db.run(`DELETE FROM outbox WHERE id = ? AND state IN ('failed', 'conflict')`, [id]);
   }
 
+  // ---------- proofs ----------
+
+  /** The completion or failure recorded on this phone for a job, if any. */
+  async getProof(jobId: string): Promise<Exclude<JobMutation, { type: 'status' }> | null> {
+    const row = await this.db.get<{ data: string }>(`SELECT data FROM proofs WHERE job_id = ?`, [jobId]);
+    return row ? JSON.parse(row.data) : null;
+  }
+
   // ---------- reports ----------
 
   async saveReport(report: JobReport): Promise<void> {
@@ -388,7 +408,7 @@ export class LocalStore {
 
   async clearAll(): Promise<void> {
     await this.db.transaction(async (tx) => {
-      for (const table of ['jobs', 'outbox', 'photos', 'reports']) await tx.run(`DELETE FROM ${table}`);
+      for (const table of ['jobs', 'outbox', 'photos', 'proofs', 'reports']) await tx.run(`DELETE FROM ${table}`);
       await tx.run(`DELETE FROM meta WHERE key <> 'schema_version'`);
     });
   }
