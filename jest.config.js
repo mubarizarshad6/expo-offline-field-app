@@ -16,7 +16,6 @@ module.exports = {
       displayName: 'ui',
       preset: 'jest-expo',
       testMatch: ['<rootDir>/src/**/*.test.tsx'],
-      setupFilesAfterEnv: ['<rootDir>/src/test-utils/setupUi.ts'],
       moduleNameMapper,
     },
     {

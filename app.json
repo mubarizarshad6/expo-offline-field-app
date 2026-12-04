@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Groundwork",
+    "slug": "expo-offline-field-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "groundwork",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.groundwork",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Groundwork uses the camera to photograph completed work as proof of delivery.",
+        "NSPhotoLibraryUsageDescription": "Groundwork lets you attach photos of completed work from your library."
+      }
+    },
+    "android": {
+      "package": "com.example.groundwork",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#14212B"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Groundwork uses the camera to photograph completed work as proof of delivery.",
+          "photosPermission": "Groundwork lets you attach photos of completed work from your library."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
