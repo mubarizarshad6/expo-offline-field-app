@@ -1,0 +1,30 @@
+# Local development config for `npx supabase start`.
+# https://supabase.com/docs/guides/local-development
+project_id = "groundwork"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "groundwork://"
+
+# Six-digit email codes: the app uses signInWithOtp + verifyOtp,
+# so sign-in works the same on iOS, Android and web without deep-link setup.
+[auth.email]
+enable_signup = true
+otp_length = 6
+otp_expiry = 600
+
+[storage]
+file_size_limit = "15MiB"
+
+[functions.job-report]
+verify_jwt = true
+
+# RevenueCat calls this with a shared secret, not a user JWT.
+[functions.revenuecat-webhook]
+verify_jwt = false

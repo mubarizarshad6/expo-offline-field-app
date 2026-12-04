@@ -11,8 +11,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "jest",
-    "test:db": "jest --selectProjects db",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:db": "node --experimental-vm-modules node_modules/jest/bin/jest.js --selectProjects db",
     "test:functions": "deno test --config supabase/deno.json --allow-read --allow-env supabase/functions",
     "check:functions": "deno check --config supabase/deno.json supabase/functions/job-report/index.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run check:functions && npm run test:functions",
@@ -51,7 +51,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "*",
+    "@electric-sql/pglite": "^0.6.1",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
