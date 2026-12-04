@@ -59,9 +59,13 @@ Reply with one JSON object and nothing else:
 
 /** Removes control characters and caps length, so user text cannot break the prompt structure. */
 export function clean(value: unknown, max: number): string {
-  // deno-lint-ignore no-control-regex
-  return String(value ?? '')
-    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '')
+  // Keep tab and newline; drop every other control character.
+  const printable = [...String(value ?? '')].filter((ch) => {
+    const code = ch.charCodeAt(0);
+    return code === 9 || code === 10 || (code >= 32 && code !== 127);
+  });
+  return printable
+    .join('')
     .replace(/<\/?[a-z_]+>/gi, '')
     .slice(0, max);
 }
