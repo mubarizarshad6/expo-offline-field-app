@@ -54,3 +54,4 @@ jobs:
         with:
           name: playwright-traces
           path: test-results/
+          retention-days: 3
