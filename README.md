@@ -4,7 +4,7 @@ A production-style job app for field technicians, built with **Expo (React Nativ
 
 It runs in **demo mode with zero setup**, so you can try the whole app in a browser or Expo Go in a minute. Built-in switches simulate lost signal, a flaky server and the office cancelling a job.
 
-> This is a public sample project by Mubariz Arshad, written to show how I build offline sync, backend security and subscriptions in mobile apps. It is not client work. All customers, addresses and phone numbers are fictional.
+> Designed and built by Mubariz Arshad. All customers, addresses and phone numbers in the demo are fictional.
 
 <p>
   <img src="docs/screenshots/today.png" width="420" alt="Today's run sheet with five stops on a route line" />
